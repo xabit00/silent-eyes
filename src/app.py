@@ -469,6 +469,14 @@ def run() -> None:
 
     cv2.namedWindow("Silent Eyes", cv2.WINDOW_NORMAL)
     cv2.resizeWindow("Silent Eyes", CANVAS_WIDTH, CANVAS_HEIGHT)
+    if os.name == "nt":
+        try:
+            import ctypes
+            hwnd = ctypes.windll.user32.FindWindowW(None, "Silent Eyes")
+            if hwnd:
+                ctypes.windll.user32.SetForegroundWindow(hwnd)
+        except Exception as exc:
+            logger.debug(f"Window focus note: {exc}")
 
     blink = BlinkInput(speak)
     psl = PSLInput(speak)
@@ -540,7 +548,12 @@ def run() -> None:
 
             # Surface any active system error (never silent)
             sys_warn = cam_err or tts.last_error or det_err or emergency_init_error or ""
-            effective_speaking_until = 0.0 if tts.last_error else speaking_until
+            if tts.last_error:
+                effective_speaking_until = 0.0
+            elif tts.is_speaking():
+                effective_speaking_until = max(speaking_until, now_mono + 0.15)
+            else:
+                effective_speaking_until = speaking_until if now_mono < speaking_until else 0.0
 
             display_fps = cam_fps if cam_fps > 0 else ui_fps
             interface = _compose_interface(
@@ -563,7 +576,8 @@ def run() -> None:
             if raw == -1:
                 continue
 
-            f_pressed = (raw == _KEY_F)
+            key = (raw & 0xFF) if raw not in (_KEY_UP, _KEY_DOWN) else -1
+            f_pressed = (key in (_KEY_F, ord("F")))
             if EMERGENCY_AVAILABLE and emergency_system:
                 if f_pressed:
                     if f_key_down_time is None:
@@ -575,9 +589,9 @@ def run() -> None:
                 else:
                     f_key_down_time = None
 
-            if raw in (_KEY_Q, ord("Q")):
+            if key in (_KEY_Q, ord("Q")):
                 break
-            elif raw in (_KEY_M, ord("M")):
+            elif key in (_KEY_M, ord("M")):
                 detector_worker.set_paused(True)
                 blink.reset()
                 psl.reset()
@@ -603,14 +617,14 @@ def run() -> None:
                 detector_worker.sync_index(index)
                 detector_worker.set_paused(False)
                 logger.info(f"Switched mode to {mode}")
-            elif raw in (_KEY_C, ord("C")):
+            elif key in (_KEY_C, ord("C")):
                 if mode == _MODE_BLINK and cam.isOpened():
                     detector_worker.set_paused(True)
                     blink.calibrate(cam, render_fn=_render_calib)
                     detector_worker.clear_results()
                     detector_worker.sync_index(index)
                     detector_worker.set_paused(False)
-            elif raw in (_KEY_D, ord("D")):
+            elif key in (_KEY_D, ord("D")):
                 debug_mode = not debug_mode
                 logger.info(f"Debug overlay {'ON' if debug_mode else 'OFF'}")
             elif raw == _KEY_UP:
@@ -621,14 +635,14 @@ def run() -> None:
                 index = (index + 1) % len(PHRASES)
                 blink.current_index = index
                 detector_worker.sync_index(index)
-            elif raw == _KEY_ENTER:
+            elif key == _KEY_ENTER:
                 speak(PHRASES[index])
-            elif raw == _KEY_9:
+            elif key == _KEY_9:
                 if emergency_system:
                     logger.warning("[EMERGENCY] Key 9 pressed!")
                     emergency_system.trigger_key_emergency()
-            elif 0 <= raw < 256:
-                ch = chr(raw)
+            elif 0 <= key < 256:
+                ch = chr(key)
                 if ch.isdigit():
                     idx = int(ch) - 1
                     if 0 <= idx < len(PHRASES):
@@ -636,6 +650,8 @@ def run() -> None:
                         blink.current_index = index
                         detector_worker.sync_index(index)
 
+    except KeyboardInterrupt:
+        logger.info("Interrupted by user (Ctrl+C).")
     finally:
         detector_worker.stop()
         cam.release()

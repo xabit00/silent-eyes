@@ -116,6 +116,15 @@ class TestBlinkFSM(unittest.TestCase):
         large = [_FakeLM(0.2, 0.2), _FakeLM(0.8, 0.8)]
         self.assertIs(BlinkDetector._pick_primary_face([small, large]), large)
 
+    def test_calibrate_unpacks_6_tuple_read_latest(self) -> None:
+        class _FakeCap:
+            def read_latest(self):
+                return True, np.zeros((10, 10, 3), dtype=np.uint8), None, 1, 30.0, None
+
+        bd = BlinkDetector(create_landmarker=False)
+        thr = bd.calibrate(_FakeCap(), duration=0.05, render_fn=lambda *a: None)
+        self.assertEqual(thr, bd.close_threshold)
+
 
 class TestEmergencyAlert(unittest.TestCase):
     def test_cooldown_20s_and_clean_shutdown(self) -> None:

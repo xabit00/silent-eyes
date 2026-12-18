@@ -628,11 +628,8 @@ class DashboardRenderer:
         draw_rounded_rect(sb, pad_x, fy1, right_x, fy2, 10, SURFACE_CARD, BORDER_SUBTLE, 1)
 
         if is_speaking:
-            for b in range(12):
-                bar_h = int(8 + 16 * abs(np.sin(now * 8.0 + b * 0.7)))
-                bx = pad_x + 16 + b * 24
-                by = fy2 - 14
-                cv2.line(sb, (bx, by), (bx, by - bar_h), accent, 4, cv2.LINE_AA)
+            # Animated bars are drawn directly on `full` after blitting the cached sidebar
+            pass
         elif mode == "blink":
             b_dur = float(blink_result.get("closed_duration", 0.0)) if blink_result else 0.0
             b_prog = float(blink_result.get("hold_progress", 0.0)) if blink_result else 0.0
@@ -999,7 +996,7 @@ class DashboardRenderer:
         em_enabled = bool(emergency_status.get("enabled", True)) if emergency_status else False
         em_in_cd = bool(emergency_status.get("in_cooldown", False)) if emergency_status else False
         em_cd_rem = int(emergency_status.get("cooldown_remaining", 0)) if emergency_status else 0
-        anim_tick = int(now * 2) if is_speaking else 0
+        anim_tick = 0
 
         cache_key = self._build_sidebar_state_key(
             mode, index, phrases, is_speaking, anim_tick, last_spoken_phrase,
@@ -1015,6 +1012,15 @@ class DashboardRenderer:
             self._sidebar_cache_key = cache_key
 
         full[:, self.cam_w:] = self._sidebar_cache_img
+
+        # Draw smooth full-FPS voice equalizer bars directly over the cached sidebar footer
+        if is_speaking:
+            bar_base_x = self.cam_w + 36
+            bar_base_y = 688
+            for b in range(12):
+                bar_h = int(8 + 16 * abs(np.sin(now * 10.0 + b * 0.65)))
+                bx = bar_base_x + b * 24
+                cv2.line(full, (bx, bar_base_y), (bx, bar_base_y - bar_h), accent, 4, cv2.LINE_AA)
 
         # Crisp 2px vertical divider between camera viewport and sidebar
         cv2.line(full, (self.cam_w, 0), (self.cam_w, self.canvas_h), DIVIDER_MUTED, 2)

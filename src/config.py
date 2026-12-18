@@ -22,7 +22,7 @@ BLINK_MIN_NATURAL_S = 0.06         # < 60ms is noise
 BLINK_MAX_NATURAL_S = 0.35         # 60ms-350ms natural quick blink (ignored for navigation)
 BLINK_INTENTIONAL_MIN_S = 0.48     # 0.48s-1.15s hold + reopen -> advance to next phrase
 BLINK_LONG_SPEAK_S = 1.20          # >= 1.20s hold -> speak current phrase once
-BLINK_COOLDOWN_S = 0.60            # cooldown after eyes reopen before next blink
+BLINK_COOLDOWN_S = 0.20            # short anti-bounce cooldown after eyes reopen
 
 # PSL recognition constants (all state kept in RAM only)
 PSL_DETECTION_CONFIDENCE = 0.55

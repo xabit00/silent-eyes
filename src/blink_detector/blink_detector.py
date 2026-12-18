@@ -190,7 +190,8 @@ class BlinkDetector:
 
         while (elapsed := time.monotonic() - start) < duration:
             if hasattr(cap, "read_latest"):
-                ret, frame, frame_rgb, _, _ = cap.read_latest()
+                latest = cap.read_latest()
+                ret, frame, frame_rgb = latest[0], latest[1], latest[2]
             else:
                 ret, frame = cap.read()
                 frame_rgb = None
