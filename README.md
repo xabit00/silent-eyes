@@ -1,6 +1,7 @@
 # Silent Eyes (Neuro-Silent AAC)
 
-**Silent Eyes** is a 100% offline Windows assistive Augmentative and Alternative Communication (AAC) desktop application built for non-verbal users. It combines **calibrated eye-blink navigation**, **Pakistani Sign Language (PSL) gesture recognition**, and **keyboard control** with non-blocking Windows SAPI5 speech synthesis and an in-memory high-urgency emergency alert system.
+## About
+**Silent Eyes** is a 100% offline Windows assistive Augmentative and Alternative Communication (AAC) desktop application built for non-verbal users. Designed around speed, reliability, and privacy, it enables hands-free and low-effort communication through calibrated eye blinks, Pakistani Sign Language (PSL) hand gestures, or keyboard shortcuts—paired with non-blocking Windows SAPI5 voice output and an in-memory urgent emergency alert system.
 
 ---
 
